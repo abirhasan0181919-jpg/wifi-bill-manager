@@ -1,0 +1,37 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: unzip -o wifi-bill-manager-source.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Write local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "SUPABASE_URL=https://kvrxusinsonrplgldysf.supabase.co" >> local.properties
+          echo "SUPABASE_ANON_KEY=sb_publishable_WeuQRFiPLtoD60s3YdC47A_RIshPKIF" >> local.properties
+      - name: Build release APK
+        run: gradle assembleRelease --stacktrace
+      - name: List APKs
+        run: find app/build/outputs -name '*.apk' -exec ls -lh {} \;
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wifi-bill-manager-apk
+          path: app/build/outputs/apk/release/*.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: WiFi Bill Manager build ${{ github.run_number }}
+          files: app/build/outputs/apk/release/*.apk
